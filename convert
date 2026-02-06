@@ -1,0 +1,41 @@
+#!/bin/bash
+# p2s-convert — batch convert all PNGs in input/ to SVGs in output/
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+INPUT_DIR="$SCRIPT_DIR/input"
+OUTPUT_DIR="$SCRIPT_DIR/output"
+PNG2SVG="$SCRIPT_DIR/png2svg"
+
+if [ ! -x "$PNG2SVG" ]; then
+    echo "Error: png2svg not found. Run 'make' first." >&2
+    exit 1
+fi
+
+# Collect PNGs
+shopt -s nullglob
+pngs=("$INPUT_DIR"/*.png)
+shopt -u nullglob
+
+count=${#pngs[@]}
+
+if [ "$count" -eq 0 ]; then
+    echo "No PNG files found in input/"
+    exit 0
+fi
+
+# Determine output destination
+if [ "$count" -eq 1 ]; then
+    dest="$OUTPUT_DIR"
+else
+    timestamp=$(date +"%b %-d, %Y - %H:%M:%S")
+    dest="$OUTPUT_DIR/$timestamp"
+    mkdir -p "$dest"
+fi
+
+# Convert each file
+for png in "${pngs[@]}"; do
+    name=$(basename "$png" .png)
+    "$PNG2SVG" "$png" -o "$dest/$name.svg"
+done
+
+echo "Converted $count file(s) → $dest"
